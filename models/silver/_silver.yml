@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: slv_invoice_lines
+    description: >
+      One row per real invoice line: typed, sheet overlap removed, exact
+      duplicates removed, stock codes standardised, and every line classified.
+    columns:
+      - name: line_id
+        description: Hash of every business column; unique because exact duplicates are removed.
+        data_tests:
+          - unique
+          - not_null
+      - name: invoice
+        data_tests:
+          - not_null
+      - name: invoiced_at
+        data_tests:
+          - not_null
+      - name: line_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [sale, cancellation, bad_debt_adjustment, non_product_charge, stock_adjustment]
+      - name: stock_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [product, postage, fee, discount, manual, adjustment, bad_debt, samples, voucher, test]
+
+  - name: slv_products
+    description: One row per stock code, with the most common description used on sales.
+    columns:
+      - name: stock_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: slv_customers
+    description: One row per identified customer, with the country they ordered from most.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: country
+        data_tests:
+          - not_null

@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# Local warehouse and the full dataset (see README for how to download)
+*.duckdb
+*.duckdb.wal
+data/raw/
+
+# Databricks
+.databricks/
+.env

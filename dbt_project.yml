@@ -1,0 +1,38 @@
+name: revenue_ops_lakehouse
+version: "1.0.0"
+profile: revenue_ops_lakehouse
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # The two source sheets overlap: the 2009-2010 sheet runs to 2010-12-09 and the
+  # 2010-2011 sheet starts on 2010-12-01. From this date on, only the newer sheet is kept.
+  sheet_overlap_start: "2010-12-01"
+  # dim_date covers the full trading period (end date is exclusive).
+  calendar_start: "2009-12-01"
+  calendar_end: "2011-12-10"
+
+models:
+  revenue_ops_lakehouse:
+    bronze:
+      +schema: bronze
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  revenue_ops_lakehouse:
+    +schema: silver
+    non_product_stock_codes:
+      +column_types:
+        stock_code: varchar
+        category: varchar

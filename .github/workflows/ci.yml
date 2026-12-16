@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 11 * * *" # daily, 06:00 US Eastern
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: .
+      RETAIL_RAW_CSV: data/sample/online_retail_ii_sample.csv
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint Python
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Build and test every layer (dbt build stops downstream models on any failure)
+        run: uv run dbt build --target ci

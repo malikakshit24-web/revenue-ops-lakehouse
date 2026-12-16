@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      UCI Online Retail II (Chen, 2012; CC BY 4.0): every transaction of a UK online
+      gift retailer, 2009-12-01 to 2011-12-09, from both sheets of the workbook.
+      All columns are kept as text so that nothing is lost or coerced on landing.
+      On Databricks this is a Delta table loaded with COPY INTO (databricks/ingest_raw.sql);
+      locally DuckDB reads the CSV produced by scripts/extract_raw.py.
+    tables:
+      - name: online_retail_ii
+        meta:
+          external_location: "read_csv('{{ env_var('RETAIL_RAW_CSV', 'data/raw/online_retail_ii.csv') }}', header = true, all_varchar = true)"
+        columns:
+          - name: invoice
+            description: Invoice number. A leading 'C' marks a cancellation, 'A' a bad-debt adjustment.
+            data_tests:
+              - not_null
+          - name: stock_code
+            data_tests:
+              - not_null
+          - name: invoice_date
+            data_tests:
+              - not_null
+          - name: source_sheet
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["Year 2009-2010", "Year 2010-2011"]

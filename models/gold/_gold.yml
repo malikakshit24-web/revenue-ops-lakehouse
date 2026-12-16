@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar days for the whole trading period. Weeks start on Monday (day_of_week 1).
+    columns:
+      - name: date_day
+        data_tests:
+          - unique
+          - not_null
+      - name: day_of_week
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+
+  - name: dim_product
+    description: Products and non-product charges; filter is_product for the sellable catalogue.
+    columns:
+      - name: stock_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_customer
+    description: Identified customers with lifetime orders, revenue and refunds.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_sales
+    description: Product sale lines (gross revenue). Grain is one invoice line.
+    columns:
+      - name: line_id
+        data_tests:
+          - unique
+          - not_null
+      - name: quantity
+        data_tests:
+          - positive
+      - name: unit_price
+        data_tests:
+          - positive
+      - name: stock_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: stock_code
+      - name: customer_id
+        description: Null for guest checkouts.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: invoice_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+
+  - name: fct_returns
+    description: Cancelled product lines, with units and refund as positive numbers.
+    columns:
+      - name: line_id
+        data_tests:
+          - unique
+          - not_null
+      - name: units_returned
+        data_tests:
+          - positive
+      - name: stock_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: stock_code
+
+  - name: fct_invoices
+    description: One row per invoice, split into product value and other charges.
+    columns:
+      - name: invoice
+        data_tests:
+          - unique
+          - not_null
+      - name: invoice_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [order, cancellation, bad_debt_adjustment]
+
+  - name: agg_daily_revenue
+    description: Daily gross sales, refunds and net revenue by country.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [invoice_date, country]
+
+  - name: agg_monthly_kpis
+    description: >
+      Monthly revenue, orders, average order value, active and new customers and
+      return rate. The data starts in December 2009, so every customer in that
+      first month counts as new.
+    columns:
+      - name: month_start
+        data_tests:
+          - unique
+          - not_null
+
+  - name: agg_weekly_demand
+    description: Weekly units and revenue per product; the input for demand forecasting.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [week_start, stock_code]
+
+  - name: customer_rfm_features
+    description: Recency, frequency and monetary features per customer; the input for segmentation.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: recency_days
+        data_tests:
+          - positive
+      - name: frequency
+        data_tests:
+          - positive

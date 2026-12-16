@@ -1,0 +1,22 @@
+# No secrets live here: the Databricks target reads them from environment variables.
+revenue_ops_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LAKEHOUSE_DUCKDB_PATH', 'lakehouse.duckdb') }}"
+      threads: 4
+
+    ci:
+      type: duckdb
+      path: ":memory:"
+      threads: 4
+
+    databricks:
+      type: databricks
+      catalog: "{{ env_var('DATABRICKS_CATALOG', 'workspace') }}"
+      schema: revenue_ops
+      host: "{{ env_var('DATABRICKS_HOST', '') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH', '') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN', '') }}"
+      threads: 4

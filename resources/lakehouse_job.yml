@@ -1,0 +1,41 @@
+# Lakeflow Job: land raw data, then build and test every layer.
+# dbt build runs models and tests in dependency order: when a test fails, every
+# model downstream of it is skipped and the task fails, so bad data never
+# reaches Gold and the run is marked failed.
+resources:
+  jobs:
+    revenue_ops_lakehouse:
+      name: revenue_ops_lakehouse
+      max_concurrent_runs: 1
+
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/New_York
+        pause_status: UNPAUSED
+
+      tasks:
+        - task_key: ingest_raw
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../databricks/ingest_raw.sql
+
+        - task_key: dbt_build
+          depends_on:
+            - task_key: ingest_raw
+          environment_key: dbt
+          dbt_task:
+            project_directory: ../
+            warehouse_id: ${var.warehouse_id}
+            catalog: workspace
+            schema: revenue_ops
+            commands:
+              - dbt deps
+              - dbt build
+
+      environments:
+        - environment_key: dbt
+          spec:
+            client: "2"
+            dependencies:
+              - dbt-databricks>=1.10,<2.0
