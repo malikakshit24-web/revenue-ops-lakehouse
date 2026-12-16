@@ -1,8 +1,10 @@
 # Revenue & Operations Lakehouse
 
-**A Bronze / Silver / Gold lakehouse in dbt that turns 1,067,371 raw retail transactions into tested revenue and operations metrics, ready for BI dashboards and forecasting.**
+**A Bronze / Silver / Gold lakehouse on Databricks that turns 1,067,371 raw retail transactions into tested revenue and operations metrics, ready for BI dashboards and forecasting.**
 
-dbt · Databricks (PySpark, Auto Loader, Delta Lake, Lakeflow Jobs) · DuckDB · Python · uv · GitHub Actions
+PySpark Auto Loader lands raw files into Delta Lake exactly once; dbt builds and tests every layer; a scheduled Lakeflow Job runs both daily. The same dbt project also runs locally on DuckDB, with identical results.
+
+PySpark · Databricks (Auto Loader, Delta Lake, Lakeflow Jobs, Asset Bundles) · dbt · SQL · DuckDB · Python · GitHub Actions
 
 [![CI](https://github.com/malikakshit24-web/revenue-ops-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/malikakshit24-web/revenue-ops-lakehouse/actions/workflows/ci.yml)
 
@@ -18,7 +20,8 @@ This project makes every cleaning decision explicit, puts it in one layer, and t
 
 ```mermaid
 flowchart LR
-    raw[(raw.online_retail_ii<br/>1,067,371 rows)] --> brz[bronze.brz_online_retail]
+    csv[/landing volume<br/>CSV files/] -->|PySpark Auto Loader<br/>exactly once| raw
+    raw[(raw.online_retail_ii<br/>Delta, 1,067,371 rows)] --> brz[bronze.brz_online_retail]
     seed[[seed: non_product_stock_codes]] --> slv
     brz --> slv[silver.slv_invoice_lines<br/>1,033,036 rows]
     slv --> sp[silver.slv_products]

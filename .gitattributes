@@ -1,0 +1,2 @@
+# Show SQL (dbt models and tests) in GitHub's language bar.
+*.sql linguist-detectable=true
