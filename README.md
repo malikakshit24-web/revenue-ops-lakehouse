@@ -102,6 +102,20 @@ The same dbt project runs on Databricks; only the target changes. A daily Lakefl
 1. **`ingest_bronze`**: a PySpark job (`databricks/ingest_bronze.py`) that uses **Auto Loader** to append every new CSV in the landing volume to a Delta table, exactly once per file. Its checkpoint records which files are done, so re-runs never duplicate rows and a new file is picked up on the next run. Each row keeps its source file and load time.
 2. **`dbt_build`**: builds and tests Silver and Gold on a SQL warehouse; a failing test stops the run.
 
+**Verified on Databricks (Free Edition, serverless), 16 Dec 2026:** the job ran end to end in 88 seconds, and Databricks matches the local DuckDB build exactly.
+
+| Check | Databricks | Local DuckDB |
+|---|---|---|
+| Rows landed by Auto Loader | 1,067,371 | 1,067,371 |
+| Second run, same files | 0 new rows (exactly-once) | n/a |
+| dbt build | 66 of 66 pass (1 seed, 14 models, 51 tests) | 66 of 66 pass |
+| Silver invoice lines | 1,033,036 | 1,033,036 |
+| `fct_sales` rows | 1,003,357 | 1,003,357 |
+| Net revenue | £18,927,399.05 | £18,927,399.05 |
+| Customers with RFM features | 5,852 | 5,852 |
+
+The first deploy failed on one portability bug: the seed declared `varchar` columns, which Databricks rejects without a length. Typing them as `string`, valid in both engines, fixed it.
+
 To deploy:
 
 1. Upload `online_retail_ii.csv` to the volume `/Volumes/workspace/raw/landing/`.

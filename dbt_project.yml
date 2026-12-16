@@ -34,5 +34,5 @@ seeds:
     +schema: silver
     non_product_stock_codes:
       +column_types:
-        stock_code: varchar
-        category: varchar
+        stock_code: string
+        category: string
