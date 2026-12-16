@@ -1,8 +1,8 @@
-# Databricks Asset Bundle: deploys the scheduled Lakeflow Job that lands the
-# raw file and builds the dbt project.
-#   databricks bundle validate
-#   databricks bundle deploy
-#   databricks bundle run revenue_ops_lakehouse
+# Databricks Asset Bundle: deploys the scheduled Lakeflow Job that ingests new
+# raw files with PySpark Auto Loader and builds the dbt project.
+#   databricks bundle validate -t prod
+#   databricks bundle deploy -t prod --var="warehouse_id=<id>"
+#   databricks bundle run -t prod revenue_ops_lakehouse
 bundle:
   name: revenue_ops_lakehouse
 
@@ -11,9 +11,16 @@ include:
 
 variables:
   warehouse_id:
-    description: ID of the SQL warehouse that runs ingestion and dbt (Free Edition has a Serverless Starter Warehouse).
+    description: ID of the SQL warehouse that runs dbt (Free Edition has a Serverless Starter Warehouse).
 
 targets:
+  # Development: job name prefixed with your user, schedule paused.
   dev:
     mode: development
     default: true
+
+  # Production: the real daily schedule.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

@@ -2,7 +2,7 @@
 
 **A Bronze / Silver / Gold lakehouse in dbt that turns 1,067,371 raw retail transactions into tested revenue and operations metrics, ready for BI dashboards and forecasting.**
 
-dbt · Databricks (Delta Lake, Lakeflow Jobs) · DuckDB · Python · uv · GitHub Actions
+dbt · Databricks (PySpark, Auto Loader, Delta Lake, Lakeflow Jobs) · DuckDB · Python · uv · GitHub Actions
 
 [![CI](https://github.com/malikakshit24-web/revenue-ops-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/malikakshit24-web/revenue-ops-lakehouse/actions/workflows/ci.yml)
 
@@ -97,13 +97,18 @@ The warehouse is written to `lakehouse.duckdb`.
 
 ### On Databricks (Delta Lake + Lakeflow Jobs)
 
-The same dbt project runs on Databricks; only the target changes.
+The same dbt project runs on Databricks; only the target changes. A daily Lakeflow Job, defined as a Databricks Asset Bundle, runs two tasks:
+
+1. **`ingest_bronze`**: a PySpark job (`databricks/ingest_bronze.py`) that uses **Auto Loader** to append every new CSV in the landing volume to a Delta table, exactly once per file. Its checkpoint records which files are done, so re-runs never duplicate rows and a new file is picked up on the next run. Each row keeps its source file and load time.
+2. **`dbt_build`**: builds and tests Silver and Gold on a SQL warehouse; a failing test stops the run.
+
+To deploy:
 
 1. Upload `online_retail_ii.csv` to the volume `/Volumes/workspace/raw/landing/`.
-2. Deploy the bundle, which defines a daily Lakeflow Job: `ingest_raw` (an idempotent `COPY INTO` a Delta table) → `dbt_build`.
+2. Deploy and run the bundle:
    ```bash
-   databricks bundle deploy --var="warehouse_id=<your SQL warehouse id>"
-   databricks bundle run revenue_ops_lakehouse
+   databricks bundle deploy -t prod --var="warehouse_id=<your SQL warehouse id>"
+   databricks bundle run -t prod revenue_ops_lakehouse
    ```
 3. Or run dbt from your machine: `uv sync --group databricks`, set `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH` and `DATABRICKS_TOKEN`, then `dbt build --target databricks`.
 
@@ -122,7 +127,7 @@ seeds/      non_product_stock_codes.csv
 tests/      reconciliation tests + generic tests (positive, unique_combination)
 macros/     generate_schema_name (bronze / silver / gold schemas)
 scripts/    extract_raw.py (workbook → CSV), make_sample.py (CI sample)
-databricks/ ingest_raw.sql (COPY INTO Delta)
+databricks/ ingest_bronze.py (PySpark Auto Loader → Delta)
 resources/  lakehouse_job.yml (Lakeflow Job)
 ```
 

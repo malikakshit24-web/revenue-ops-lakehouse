@@ -1,7 +1,7 @@
-# Lakeflow Job: land raw data, then build and test every layer.
-# dbt build runs models and tests in dependency order: when a test fails, every
-# model downstream of it is skipped and the task fails, so bad data never
-# reaches Gold and the run is marked failed.
+# Lakeflow Job: land new raw files with PySpark Auto Loader, then build and
+# test every dbt layer. dbt build runs models and tests in dependency order:
+# when a test fails, every model downstream of it is skipped and the task
+# fails, so bad data never reaches Gold and the run is marked failed.
 resources:
   jobs:
     revenue_ops_lakehouse:
@@ -14,15 +14,15 @@ resources:
         pause_status: UNPAUSED
 
       tasks:
-        - task_key: ingest_raw
-          sql_task:
-            warehouse_id: ${var.warehouse_id}
-            file:
-              path: ../databricks/ingest_raw.sql
+        - task_key: ingest_bronze
+          environment_key: pyspark
+          spark_python_task:
+            python_file: ../databricks/ingest_bronze.py
+            parameters: ["--catalog", "workspace", "--schema", "raw"]
 
         - task_key: dbt_build
           depends_on:
-            - task_key: ingest_raw
+            - task_key: ingest_bronze
           environment_key: dbt
           dbt_task:
             project_directory: ../
@@ -34,6 +34,9 @@ resources:
               - dbt build
 
       environments:
+        - environment_key: pyspark
+          spec:
+            client: "2"
         - environment_key: dbt
           spec:
             client: "2"
